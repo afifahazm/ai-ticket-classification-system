@@ -1,0 +1,25 @@
+package com.example.ticketsystem.repository;
+
+import com.example.ticketsystem.model.Ticket;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface TicketRepository extends JpaRepository<Ticket, Long> {
+
+    long countByPriority(String priority);
+
+    long countByTeam(String team);
+
+    long countByStatus(String status);
+
+    long countByPriorityAndStatusNot(String priority, String status);
+
+    long countByTeamAndStatus(String team, String status);
+
+    long countByTeamAndPriority(String team, String priority);
+
+    List<Ticket> findByTeam(String team);
+
+    List<Ticket> findByTeamAndStatusNot(String team, String status);
+}
