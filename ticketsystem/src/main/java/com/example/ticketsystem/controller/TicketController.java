@@ -23,106 +23,31 @@ public class TicketController {
     @PostMapping
     public Ticket createTicket(@RequestBody Ticket ticket) {
 
-        String description = ticket.getDescription().toLowerCase();
+        Map aiResponse = aiService.classifyTicket(ticket.getDescription());
 
-        // INFRA - critical / production / infrastructure
-        if (description.contains("vpn")
-                || description.contains("network")
-                || description.contains("server")
-                || description.contains("firewall")
-                || description.contains("dns")
-                || description.contains("security breach")
-                || description.contains("cyber")
-                || description.contains("internet")
-                || description.contains("wifi")
-                || description.contains("outage")
-                || description.contains("production")
-                || description.contains("prod")
-                || description.contains("latency")
-                || description.contains("connectivity")) {
+        String responseText = aiResponse.get("response").toString().toLowerCase();
 
+        if (responseText.contains("infra")) {
             ticket.setTeam("Infra");
-            ticket.setPriority("urgent");
-        }
 
-        // INTERNAL TEAM - company-owned business systems
-        else if (description.contains("crm")
-                || description.contains("report")
-                || description.contains("hr")
-                || description.contains("payroll")
-                || description.contains("finance")
-                || description.contains("leave")
-                || description.contains("employee")
-                || description.contains("claim")
-                || description.contains("attendance")
-                || description.contains("internal portal")
-                || description.contains("approval")
-                || description.contains("workflow")) {
-
-            ticket.setTeam("Internal Team");
-
-            if (description.contains("critical")
-                    || description.contains("urgent")
-                    || description.contains("cannot")
-                    || description.contains("unable")) {
-                ticket.setPriority("urgent");
-            } else {
-                ticket.setPriority("normal");
-            }
-        }
-
-        // TS SUPPORT - technical troubleshooting
-        else if (description.contains("login")
-                || description.contains("password")
-                || description.contains("access")
-                || description.contains("error")
-                || description.contains("bug")
-                || description.contains("loading")
-                || description.contains("slow")
-                || description.contains("cannot open")
-                || description.contains("unable to")
-                || description.contains("browser")
-                || description.contains("application")
-                || description.contains("software")
-                || description.contains("installation")
-                || description.contains("ui")) {
-
+        } else if (responseText.contains("ts support")) {
             ticket.setTeam("TS Support");
 
-            if (description.contains("critical")
-                    || description.contains("urgent")
-                    || description.contains("cannot")
-                    || description.contains("unable")) {
-                ticket.setPriority("urgent");
-            } else {
-                ticket.setPriority("normal");
-            }
+        } else {
+            ticket.setTeam("Internal Team");
         }
 
-        // AI fallback
-        else {
-            Map aiResponse = aiService.classifyTicket(ticket.getDescription());
-
-            String responseText = aiResponse.get("response").toString().toLowerCase();
-            if (responseText.contains("infra")) {
-                ticket.setTeam("Infra");
-            } else if (responseText.contains("ts support")) {
-                ticket.setTeam("TS Support");
-            } else {
-                ticket.setTeam("Internal Team");
-            }
-
-            if (responseText.contains("urgent")) {
-                ticket.setPriority("urgent");
-            } else {
-                ticket.setPriority("normal");
-            }
+        if (responseText.contains("urgent")) {
+            ticket.setPriority("urgent");
+        } else {
+            ticket.setPriority("normal");
         }
 
         ticket.setStatus("OPEN");
 
         return ticketRepository.save(ticket);
     }
+
     @GetMapping
     public List<Ticket> getAllTickets() {
         return ticketRepository.findAll();

@@ -22,4 +22,6 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findByTeam(String team);
 
     List<Ticket> findByTeamAndStatusNot(String team, String status);
+
+    List<Ticket> findByTeamAndStatus(String team, String status);
 }

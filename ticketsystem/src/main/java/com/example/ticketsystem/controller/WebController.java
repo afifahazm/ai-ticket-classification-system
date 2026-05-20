@@ -157,4 +157,28 @@ public class WebController {
 
         return "team-portal";
     }
+
+    @GetMapping("/ts/resolved")
+    public String tsResolved(Model model) {
+        model.addAttribute("portalTitle", "TS Support - Resolved Tickets");
+        model.addAttribute("tickets",
+                ticketRepository.findByTeamAndStatus("TS Support", "RESOLVED"));
+        return "resolved-tickets";
+    }
+
+    @GetMapping("/infra/resolved")
+    public String infraResolved(Model model) {
+        model.addAttribute("portalTitle", "Infrastructure - Resolved Tickets");
+        model.addAttribute("tickets",
+                ticketRepository.findByTeamAndStatus("Infra", "RESOLVED"));
+        return "resolved-tickets";
+    }
+
+    @GetMapping("/internal/resolved")
+    public String internalResolved(Model model) {
+        model.addAttribute("portalTitle", "Internal Team - Resolved Tickets");
+        model.addAttribute("tickets",
+                ticketRepository.findByTeamAndStatus("Internal Team", "RESOLVED"));
+        return "resolved-tickets";
+    }
 }

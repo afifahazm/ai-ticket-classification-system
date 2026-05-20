@@ -2,98 +2,221 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <title>Team Portal</title>
-
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <style>
         body {
-            background-color: #f4f7fb;
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+            background: #eef2f7;
+            position: relative;
+            overflow-x: hidden;
         }
 
-        .navbar {
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        body::before {
+            content: "";
+            position: fixed;
+            width: 350px;
+            height: 350px;
+            background: rgba(59, 130, 246, 0.25);
+            border-radius: 50%;
+            top: 80px;
+            left: 100px;
+            filter: blur(90px);
+            z-index: -1;
         }
 
-        .card {
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        body::after {
+            content: "";
+            position: fixed;
+            width: 350px;
+            height: 350px;
+            background: rgba(139, 92, 246, 0.2);
+            border-radius: 50%;
+            bottom: 100px;
+            right: 100px;
+            filter: blur(90px);
+            z-index: -1;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255,255,255,0.5);
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.12);
+            border-radius: 20px;
+        }
+
+        .navbar-custom {
+            margin: 20px;
+            padding: 15px 25px;
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: #111827;
+        }
+
+        .stats-card {
+            padding: 20px;
+            color: white;
+            transition: all 0.35s ease;
+            box-shadow:
+                    0 10px 30px rgba(0,0,0,0.15),
+                    inset 0 1px 1px rgba(255,255,255,0.25);
+        }
+
+        .stats-card:hover {
+            transform: translateY(-10px) scale(1.03);
+            box-shadow:
+                    0 20px 45px rgba(59,130,246,0.25),
+                    inset 0 1px 1px rgba(255,255,255,0.35);
         }
 
         .stats-card h3 {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 600;
         }
 
         .stats-card p {
-            font-size: 28px;
+            font-size: 32px;
             font-weight: bold;
             margin: 0;
         }
 
-        .table-container {
-            background: white;
+        .total-card {
+            background: rgba(37, 99, 235, 0.55);
+        }
+
+        .open-card {
+            background: rgba(14, 165, 233, 0.55);
+        }
+
+        .progress-card {
+            background: rgba(245, 158, 11, 0.55);
+        }
+
+        .urgent-card {
+            background: rgba(239, 68, 68, 0.55);
+        }
+
+        .resolved-card {
+            background: rgba(16, 185, 129, 0.55);
+        }
+
+        .glass-table {
             padding: 25px;
-            border-radius: 15px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        h4 {
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .btn-custom {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            border: none;
+            color: white;
+            border-radius: 12px;
+            padding: 10px 20px;
+            font-weight: 600;
+        }
+
+        .btn-custom:hover {
+            opacity: 0.9;
+            color: white;
+        }
+
+        .table th {
+            color: #374151;
+        }
+
+        .table td {
+            background: transparent !important;
+            color: #1f2937;
+        }
+
+        .badge {
+            padding: 8px 12px;
+            border-radius: 10px;
         }
     </style>
 </head>
 <body>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-    <div class="container-fluid px-4">
-        <span class="navbar-brand fw-bold" th:text="${portalTitle}"></span>
-        <a href="/logout" class="btn btn-light">Logout</a>
-    </div>
+<nav class="glass navbar-custom d-flex justify-content-between align-items-center">
+    <span class="navbar-brand" th:text="${portalTitle}"></span>
+    <a href="/logout" class="btn btn-custom">Logout</a>
 </nav>
 
 <div class="container mt-4">
 
     <div class="row g-4 mb-4">
-
         <div class="col-md-2">
-            <div class="card stats-card bg-primary text-white p-3">
+            <div class="glass stats-card total-card">
                 <h3>Total</h3>
                 <p th:text="${totalTickets}"></p>
             </div>
         </div>
 
         <div class="col-md-2">
-            <div class="card stats-card bg-info text-white p-3">
+            <div class="glass stats-card open-card">
                 <h3>Open</h3>
                 <p th:text="${openTickets}"></p>
             </div>
         </div>
 
         <div class="col-md-2">
-            <div class="card stats-card bg-warning text-dark p-3">
+            <div class="glass stats-card progress-card">
                 <h3>In Progress</h3>
                 <p th:text="${inProgressTickets}"></p>
             </div>
         </div>
 
         <div class="col-md-2">
-            <div class="card stats-card bg-danger text-white p-3">
+            <div class="glass stats-card urgent-card">
                 <h3>Urgent</h3>
                 <p th:text="${urgentTickets}"></p>
             </div>
         </div>
 
         <div class="col-md-2">
-            <div class="card stats-card bg-success text-white p-3">
+            <div class="glass stats-card resolved-card">
                 <h3>Resolved</h3>
                 <p th:text="${resolvedTickets}"></p>
             </div>
         </div>
-
     </div>
 
-    <div class="table-container">
-        <h4 class="mb-3">Assigned Tickets</h4>
+    <div class="glass glass-table">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">Assigned Tickets</h4>
 
-        <table class="table table-hover align-middle">
-            <thead class="table-primary">
+            <div>
+                <a th:if="${portalTitle.contains('TS')}"
+                   href="/ts/resolved"
+                   class="btn btn-custom btn-sm">
+                    View Resolved Tickets
+                </a>
+
+                <a th:if="${portalTitle.contains('Infrastructure')}"
+                   href="/infra/resolved"
+                   class="btn btn-custom btn-sm">
+                    View Resolved Tickets
+                </a>
+
+                <a th:if="${portalTitle.contains('Internal')}"
+                   href="/internal/resolved"
+                   class="btn btn-custom btn-sm">
+                    View Resolved Tickets
+                </a>
+            </div>
+        </div>
+        <table class="table table-hover align-middle mt-3">
+            <thead>
             <tr>
                 <th>ID</th>
                 <th>Description</th>
@@ -109,31 +232,17 @@
                 <td th:text="${ticket.description}"></td>
 
                 <td>
-                    <span th:if="${ticket.priority == 'urgent'}"
-                          class="badge bg-danger">
-                        URGENT
-                    </span>
-
-                    <span th:if="${ticket.priority == 'normal'}"
-                          class="badge bg-secondary">
-                        NORMAL
-                    </span>
+                    <span th:if="${ticket.priority.equals('urgent')}" class="badge bg-danger">URGENT</span>
+                    <span th:if="${ticket.priority.equals('normal')}" class="badge bg-secondary">NORMAL</span>
                 </td>
 
                 <td>
-                    <span th:if="${ticket.status == 'OPEN'}"
-                          class="badge bg-primary">
-                        OPEN
-                    </span>
-
-                    <span th:if="${ticket.status == 'IN_PROGRESS'}"
-                          class="badge bg-warning text-dark">
-                        IN PROGRESS
-                    </span>
+                    <span th:if="${ticket.status == 'OPEN'}" class="badge bg-primary">OPEN</span>
+                    <span th:if="${ticket.status == 'IN_PROGRESS'}" class="badge bg-warning text-dark">IN PROGRESS</span>
                 </td>
 
                 <td>
-                    <form th:if="${ticket.status == 'OPEN'}"
+                    <form th:if="${ticket.status.equals('OPEN')}"
                           th:action="@{/update-status/{id}(id=${ticket.id})}"
                           method="post"
                           style="display:inline;">
@@ -141,7 +250,7 @@
                         <button class="btn btn-warning btn-sm">In Progress</button>
                     </form>
 
-                    <form th:if="${ticket.status == 'IN_PROGRESS'}"
+                    <form th:if="${ticket.status.equals('IN_PROGRESS')}"
                           th:action="@{/update-status/{id}(id=${ticket.id})}"
                           method="post"
                           style="display:inline;">

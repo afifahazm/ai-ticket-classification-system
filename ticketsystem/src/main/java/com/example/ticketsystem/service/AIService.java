@@ -13,75 +13,81 @@ public class AIService {
     public Map classifyTicket(String description) {
 
         String prompt = """
-        You are a STRICT enterprise support ticket classifier.
+        You are an enterprise IT support ticket classifier.
 
-        Your job is to classify tickets based ONLY on these rules.
+        Your task is to classify support tickets into EXACTLY one team and one priority.
 
-        TEAM RULES:
-
-        TS Support:
-        - login issue
-        - password reset
-        - user account issue
-        - application access issue
-        - software access problem
+        TEAM DEFINITIONS:
 
         Infra:
-        - VPN issue
-        - server issue
-        - network issue
-        - internet issue
-        - connectivity issue
-        - infrastructure outage
-        - security incident
-        - firewall issue
-        - cyber attack
-        - security breach
+        - VPN issues
+        - network issues
+        - internet issues
+        - wifi issues
+        - server issues
+        - firewall issues
+        - DNS issues
+        - connectivity issues
+        - infrastructure outages
+        - production incidents
+        - security incidents
+        - cyber attacks
+        - security breaches
+
+        TS Support:
+        - login issues
+        - password reset
+        - access problems
+        - user account issues
+        - application errors
+        - software issues
+        - browser issues
+        - installation issues
+        - UI bugs
+        - technical troubleshooting
 
         Internal Team:
-        - HR issue
-        - CRM issue
-        - finance issue
-        - admin request
-        - employee request
-        - internal HR system
-        - leave application issue
-        - Report 
-
-        STRICT CLASSIFICATION RULES:
-        - If ticket mentions VPN → Infra
-        - If ticket mentions network → Infra
-        - If ticket mentions server → Infra
-        - If ticket mentions security → Infra
-        - If ticket mentions breach → Infra
-        - If ticket mentions cyber → Infra
-        - If ticket mentions HR → Internal Team
-        - If ticket mentions payroll → Internal Team
-        - If ticket mentions finance → Internal Team
-        - If ticket mentions login → TS Support
-        - If ticket mentions password → TS Support
+        - CRM issues
+        - report issues
+        - HR issues
+        - payroll issues
+        - finance issues
+        - employee requests
+        - leave applications
+        - claims
+        - attendance
+        - approvals
+        - workflows
+        - internal business systems
 
         PRIORITY RULES:
+
         urgent:
-        - security issue
-        - security breach
-        - cannot connect
-        - service down
+        - production down
+        - service unavailable
         - business blocked
-        - critical outage
+        - critical issue
+        - outage
+        - security incident
+        - cannot work
 
         normal:
-        - everything else
+        - reports
+        - requests
+        - general support
+        - minor issues
 
-        VERY IMPORTANT:
-        DO NOT guess.
-        FOLLOW rules exactly.
+        IMPORTANT:
+        Return ONLY valid JSON.
+        No explanation.
+        No markdown.
+        No extra text.
+
+        EXACT FORMAT:
+        {"team":"Infra","priority":"urgent"}
 
         Ticket:
         %s
-
-        Return ONLY valid JSON:
-        {"team":"Infra","priority":"urgent"}
         """.formatted(description);
 
         Map<String, Object> request = Map.of(
