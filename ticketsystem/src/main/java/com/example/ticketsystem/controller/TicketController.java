@@ -3,10 +3,14 @@ package com.example.ticketsystem.controller;
 import com.example.ticketsystem.model.Ticket;
 import com.example.ticketsystem.repository.TicketRepository;
 import com.example.ticketsystem.service.AIService;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 
 @RestController
 @RequestMapping("/tickets")
@@ -23,23 +27,27 @@ public class TicketController {
     @PostMapping
     public Ticket createTicket(@RequestBody Ticket ticket) {
 
-        Map aiResponse = aiService.classifyTicket(ticket.getDescription());
+        try {
 
-        String responseText = aiResponse.get("response").toString().toLowerCase();
+            Map aiResponse = aiService.classifyTicket(ticket.getDescription());
 
-        if (responseText.contains("infra")) {
-            ticket.setTeam("Infra");
+            String responseText = aiResponse.get("response").toString();
 
-        } else if (responseText.contains("ts support")) {
-            ticket.setTeam("TS Support");
+            System.out.println("AI RESPONSE: " + responseText);
 
-        } else {
+            ObjectMapper mapper = new ObjectMapper();
+
+            Map<String, String> result =
+                    mapper.readValue(responseText, HashMap.class);
+
+            ticket.setTeam(result.get("team"));
+            ticket.setPriority(result.get("priority"));
+
+        } catch (Exception e) {
+
+            System.out.println("AI ERROR: " + e.getMessage());
+
             ticket.setTeam("Internal Team");
-        }
-
-        if (responseText.contains("urgent")) {
-            ticket.setPriority("urgent");
-        } else {
             ticket.setPriority("normal");
         }
 
@@ -53,3 +61,4 @@ public class TicketController {
         return ticketRepository.findAll();
     }
 }
+

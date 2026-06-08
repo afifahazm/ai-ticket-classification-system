@@ -24,4 +24,39 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findByTeamAndStatusNot(String team, String status);
 
     List<Ticket> findByTeamAndStatus(String team, String status);
+
+    List<Ticket>
+    findByTitleContainingIgnoreCaseOrSubmittedByContainingIgnoreCase(
+            String title,
+            String submittedBy
+    );
+
+    List<Ticket>
+    findByTeamAndStatusNotAndTitleContainingIgnoreCase(
+            String team,
+            String status,
+            String keyword
+    );
+
+    List<Ticket> findByStatus(String status);
+
+    List<Ticket> findByPriority(String priority);
+
+    List<Ticket>
+    findByTeamAndStatusNotAndSubmittedByContainingIgnoreCase(
+            String team,
+            String status,
+            String keyword
+    );
+
+    List<Ticket>
+    findByTeamAndStatusNotAndTitleContainingIgnoreCaseOrTeamAndStatusNotAndSubmittedByContainingIgnoreCase(
+            String team1,
+            String status1,
+            String title,
+
+            String team2,
+            String status2,
+            String submittedBy
+    );
 }

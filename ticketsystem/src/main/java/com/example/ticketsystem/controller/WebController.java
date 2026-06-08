@@ -6,23 +6,53 @@ import com.example.ticketsystem.service.AIService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import com.example.ticketsystem.model.TicketComment;
+import com.example.ticketsystem.repository.TicketCommentRepository;
 
 import java.util.Map;
+import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 @Controller
 public class WebController {
 
     private final TicketRepository ticketRepository;
     private final AIService aiService;
+    private final TicketCommentRepository commentRepository;
 
-    public WebController(TicketRepository ticketRepository, AIService aiService) {
+    public WebController(
+            TicketRepository ticketRepository,
+            AIService aiService,
+            TicketCommentRepository commentRepository) {
+
         this.ticketRepository = ticketRepository;
         this.aiService = aiService;
+        this.commentRepository = commentRepository;
     }
 
     @GetMapping("/")
-    public String home(Model model) {
-        model.addAttribute("tickets", ticketRepository.findAll());
+    public String home(
+            @RequestParam(required = false) String keyword,
+            Model model) {
+        if (keyword != null && !keyword.isBlank()) {
+
+            model.addAttribute(
+                    "tickets",
+                    ticketRepository
+                            .findByTitleContainingIgnoreCaseOrSubmittedByContainingIgnoreCase(
+                                    keyword,
+                                    keyword
+                            )
+            );
+
+        } else {
+
+            model.addAttribute(
+                    "tickets",
+                    ticketRepository.findAll()
+            );
+        }
 
         model.addAttribute("totalTickets", ticketRepository.count());
         model.addAttribute("urgentTickets", ticketRepository.countByPriority("urgent"));
@@ -35,9 +65,14 @@ public class WebController {
     }
 
     @PostMapping("/submit-ticket")
-    public String submitTicket(@RequestParam String description) {
-
+    public String submitTicket(
+            @RequestParam String submittedBy,
+            @RequestParam String title,
+            @RequestParam String description) {
         Ticket ticket = new Ticket();
+
+        ticket.setSubmittedBy(submittedBy);
+        ticket.setTitle(title);
         ticket.setDescription(description);
 
         String desc = description.toLowerCase();
@@ -108,16 +143,74 @@ public class WebController {
         }
     }
 
+    @PostMapping("/comment/{ticketId}")
+    public String addComment(
+            @PathVariable Long ticketId,
+            @RequestParam String sender,
+            @RequestParam String message) {
+
+        TicketComment comment = new TicketComment();
+
+        comment.setTicketId(ticketId);
+        comment.setSender(sender);
+        comment.setMessage(message);
+
+        commentRepository.save(comment);
+
+        return "redirect:/internal";
+    }
+
     @GetMapping("/login")
     public String loginPage() {
         return "login";
     }
 
     @GetMapping("/ts")
-    public String tsPortal(Model model) {
-        model.addAttribute("tickets",
-                ticketRepository.findByTeamAndStatusNot("TS Support", "RESOLVED"));
+    public String tsPortal(
+            @RequestParam(required = false) String keyword,
+            Model model) {
 
+        List<Ticket> tickets;
+
+        if (keyword != null && !keyword.isBlank()) {
+
+            tickets = ticketRepository
+                    .findByTeamAndStatusNotAndTitleContainingIgnoreCaseOrTeamAndStatusNotAndSubmittedByContainingIgnoreCase(
+                            "TS Support",
+                            "RESOLVED",
+                            keyword,
+
+                            "TS Support",
+                            "RESOLVED",
+                            keyword
+                    );
+
+        } else {
+
+            tickets = ticketRepository.findByTeamAndStatusNot(
+                    "TS Support",
+                    "RESOLVED"
+            );
+        }
+
+        model.addAttribute("tickets", tickets);
+
+        Map<Long, List<TicketComment>> commentsByTicket = new HashMap<>();
+
+        for (Ticket ticket : tickets) {
+
+            commentsByTicket.put(
+                    ticket.getId(),
+                    commentRepository.findByTicketIdOrderByCreatedAtAsc(
+                            ticket.getId()
+                    )
+            );
+        }
+
+        model.addAttribute(
+                "commentsByTicket",
+                commentsByTicket
+        );
         model.addAttribute("portalTitle", "TS Support Portal");
         model.addAttribute("totalTickets", ticketRepository.countByTeam("TS Support"));
         model.addAttribute("openTickets", ticketRepository.countByTeamAndStatus("TS Support", "OPEN"));
@@ -128,10 +221,54 @@ public class WebController {
         return "team-portal";
     }
 
+
+
     @GetMapping("/infra")
-    public String infraPortal(Model model) {
-        model.addAttribute("tickets",
-                ticketRepository.findByTeamAndStatusNot("Infra", "RESOLVED"));
+    public String infraPortal(
+            @RequestParam(required = false) String keyword,
+            Model model) {
+
+        List<Ticket> tickets;
+
+        if (keyword != null && !keyword.isBlank()) {
+
+            tickets = ticketRepository
+                    .findByTeamAndStatusNotAndTitleContainingIgnoreCaseOrTeamAndStatusNotAndSubmittedByContainingIgnoreCase(
+                            "Infra",
+                            "RESOLVED",
+                            keyword,
+
+                            "Infra",
+                            "RESOLVED",
+                            keyword
+                    );
+
+        } else {
+
+            tickets = ticketRepository.findByTeamAndStatusNot(
+                    "Infra",
+                    "RESOLVED"
+            );
+        }
+
+        model.addAttribute("tickets", tickets);
+
+        Map<Long, List<TicketComment>> commentsByTicket = new HashMap<>();
+
+        for (Ticket ticket : tickets) {
+
+            commentsByTicket.put(
+                    ticket.getId(),
+                    commentRepository.findByTicketIdOrderByCreatedAtAsc(
+                            ticket.getId()
+                    )
+            );
+        }
+
+        model.addAttribute(
+                "commentsByTicket",
+                commentsByTicket
+        );
 
         model.addAttribute("portalTitle", "Infrastructure Portal");
         model.addAttribute("totalTickets", ticketRepository.countByTeam("Infra"));
@@ -144,9 +281,47 @@ public class WebController {
     }
 
     @GetMapping("/internal")
-    public String internalPortal(Model model) {
-        model.addAttribute("tickets",
-                ticketRepository.findByTeamAndStatusNot("Internal Team", "RESOLVED"));
+    public String internalPortal(
+            @RequestParam(required = false) String keyword,
+            Model model) {
+
+        List<Ticket> tickets;
+
+        if (keyword != null && !keyword.isBlank()) {
+
+            tickets = ticketRepository
+                    .findByTeamAndStatusNotAndTitleContainingIgnoreCase(
+                            "Internal Team",
+                            "RESOLVED",
+                            keyword
+                    );
+
+        } else {
+
+            tickets = ticketRepository.findByTeamAndStatusNot(
+                    "Internal Team",
+                    "RESOLVED"
+            );
+        }
+
+        model.addAttribute("tickets", tickets);
+
+        Map<Long, List<TicketComment>> commentsByTicket = new HashMap<>();
+
+        for (Ticket ticket : tickets) {
+
+            commentsByTicket.put(
+                    ticket.getId(),
+                    commentRepository.findByTicketIdOrderByCreatedAtAsc(
+                            ticket.getId()
+                    )
+            );
+        }
+
+        model.addAttribute(
+                "commentsByTicket",
+                commentsByTicket
+        );
 
         model.addAttribute("portalTitle", "Internal Team Portal");
         model.addAttribute("totalTickets", ticketRepository.countByTeam("Internal Team"));
@@ -179,6 +354,65 @@ public class WebController {
         model.addAttribute("portalTitle", "Internal Team - Resolved Tickets");
         model.addAttribute("tickets",
                 ticketRepository.findByTeamAndStatus("Internal Team", "RESOLVED"));
+        return "resolved-tickets";
+    }
+
+        @GetMapping("/tickets/all")
+        public String allTickets(Model model) {
+
+            model.addAttribute("portalTitle", "All Tickets");
+            model.addAttribute("tickets", ticketRepository.findAll());
+
+            return "resolved-tickets";
+        }
+
+    @GetMapping("/tickets/urgent")
+    public String urgentTickets(Model model) {
+
+        model.addAttribute("portalTitle", "Urgent Tickets");
+        model.addAttribute("tickets",
+                ticketRepository.findByPriority("urgent"));
+
+        return "resolved-tickets";
+    }
+
+    @GetMapping("/tickets/infra")
+    public String infraTickets(Model model) {
+
+        model.addAttribute("portalTitle", "Infrastructure Tickets");
+        model.addAttribute("tickets",
+                ticketRepository.findByTeam("Infra"));
+
+        return "resolved-tickets";
+    }
+
+    @GetMapping("/tickets/ts")
+    public String tsTickets(Model model) {
+
+        model.addAttribute("portalTitle", "TS Support Tickets");
+        model.addAttribute("tickets",
+                ticketRepository.findByTeam("TS Support"));
+
+        return "resolved-tickets";
+    }
+
+    @GetMapping("/tickets/internal")
+    public String internalTickets(Model model) {
+
+        model.addAttribute("portalTitle", "Internal Team Tickets");
+        model.addAttribute("tickets",
+                ticketRepository.findByTeam("Internal Team"));
+
+        return "resolved-tickets";
+    }
+
+    @GetMapping("/tickets/resolved")
+    public String resolvedTickets(Model model) {
+
+        model.addAttribute("portalTitle", "Resolved Tickets");
+        model.addAttribute("tickets",
+                ticketRepository.findByStatus("RESOLVED"));
+
         return "resolved-tickets";
     }
 }

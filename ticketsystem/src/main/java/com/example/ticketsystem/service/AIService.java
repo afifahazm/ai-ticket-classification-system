@@ -59,6 +59,7 @@ public class AIService {
         - approvals
         - workflows
         - internal business systems
+        - request report
 
         PRIORITY RULES:
 
@@ -83,7 +84,9 @@ public class AIService {
         No markdown.
         No extra text.
 
-        EXACT FORMAT:
+        Return ONLY valid JSON.
+                
+        Example:
         {"team":"Infra","priority":"urgent"}
 
         Ticket:
@@ -101,6 +104,8 @@ public class AIService {
                 request,
                 Map.class
         );
+
+        System.out.println("AI RESPONSE = " + response.get("response"));
 
         return response;
     }

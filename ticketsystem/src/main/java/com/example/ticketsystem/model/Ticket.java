@@ -12,6 +12,10 @@ public class Ticket {
 
     private String description;
 
+    private String title;
+
+    private String submittedBy;
+
     private String team;
 
     private String priority;
@@ -55,5 +59,21 @@ public class Ticket {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getSubmittedBy() {
+        return submittedBy;
+    }
+
+    public void setSubmittedBy(String submittedBy) {
+        this.submittedBy = submittedBy;
     }
 }
