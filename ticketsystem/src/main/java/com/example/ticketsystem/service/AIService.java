@@ -33,6 +33,7 @@ public class AIService {
         - security incidents
         - cyber attacks
         - security breaches
+        - Deploy to production
 
         TS Support:
         - login issues
@@ -43,20 +44,15 @@ public class AIService {
         - software issues
         - browser issues
         - installation issues
-        - UI bugs
         - technical troubleshooting
 
         Internal Team:
         - CRM issues
         - report issues
-        - HR issues
-        - payroll issues
-        - finance issues
+        - Billing System issues
+        - Price List issues
+        - mailbox issues
         - employee requests
-        - leave applications
-        - claims
-        - attendance
-        - approvals
         - workflows
         - internal business systems
         - request report

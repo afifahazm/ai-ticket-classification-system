@@ -8,10 +8,11 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import com.example.ticketsystem.model.TicketComment;
 import com.example.ticketsystem.repository.TicketCommentRepository;
+import com.example.ticketsystem.repository.NotificationRepository;
+import com.example.ticketsystem.model.Notification;
 
 import java.util.Map;
 import java.util.List;
-import java.util.Map;
 import java.util.HashMap;
 
 @Controller
@@ -20,39 +21,74 @@ public class WebController {
     private final TicketRepository ticketRepository;
     private final AIService aiService;
     private final TicketCommentRepository commentRepository;
+    private final NotificationRepository notificationRepository;
 
     public WebController(
             TicketRepository ticketRepository,
             AIService aiService,
-            TicketCommentRepository commentRepository) {
+            TicketCommentRepository commentRepository,
+            NotificationRepository notificationRepository){
+
 
         this.ticketRepository = ticketRepository;
         this.aiService = aiService;
         this.commentRepository = commentRepository;
+        this.notificationRepository = notificationRepository;
     }
 
     @GetMapping("/")
     public String home(
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long ticketId,
             Model model) {
+
+        List<Ticket> tickets;
+
         if (keyword != null && !keyword.isBlank()) {
 
-            model.addAttribute(
-                    "tickets",
+            tickets =
                     ticketRepository
                             .findByTitleContainingIgnoreCaseOrSubmittedByContainingIgnoreCase(
                                     keyword,
                                     keyword
-                            )
-            );
+                            );
 
         } else {
 
-            model.addAttribute(
-                    "tickets",
-                    ticketRepository.findAll()
+            tickets = ticketRepository.findAll();
+        }
+
+        model.addAttribute("tickets", tickets);
+        model.addAttribute(
+                "unreadCount",
+                notificationRepository.countByIsReadFalse()
+        );
+        Map<Long, List<TicketComment>> commentsByTicket = new HashMap<>();
+
+        for (Ticket ticket : tickets) {
+
+            commentsByTicket.put(
+                    ticket.getId(),
+                    commentRepository.findByTicketIdOrderByCreatedAtAsc(
+                            ticket.getId()
+                    )
             );
         }
+
+        model.addAttribute(
+                "commentsByTicket",
+                commentsByTicket
+        );
+
+        model.addAttribute(
+                "notifications",
+                notificationRepository.findAll()
+        );
+
+        model.addAttribute(
+                "unreadCount",
+                notificationRepository.countByIsReadFalse()
+        );
 
         model.addAttribute("totalTickets", ticketRepository.count());
         model.addAttribute("urgentTickets", ticketRepository.countByPriority("urgent"));
@@ -60,7 +96,10 @@ public class WebController {
         model.addAttribute("tsTickets", ticketRepository.countByTeam("TS Support"));
         model.addAttribute("internalTickets", ticketRepository.countByTeam("Internal Team"));
         model.addAttribute("resolvedTickets", ticketRepository.countByStatus("RESOLVED"));
-
+        model.addAttribute(
+                "selectedTicketId",
+                ticketId
+        );
         return "index";
     }
 
@@ -122,7 +161,21 @@ public class WebController {
 
         ticket.setStatus("OPEN");
         ticketRepository.save(ticket);
+        Notification notification = new Notification();
 
+        notification.setTicketId(ticket.getId());
+
+        notification.setMessage(
+                "New Ticket #"
+                        + ticket.getId()
+                        + " - "
+                        + ticket.getTitle()
+                        + " submitted by "
+                        + ticket.getSubmittedBy()
+        );
+
+
+        notificationRepository.save(notification);
         return "redirect:/";
     }
 
@@ -147,7 +200,8 @@ public class WebController {
     public String addComment(
             @PathVariable Long ticketId,
             @RequestParam String sender,
-            @RequestParam String message) {
+            @RequestParam String message,
+    @RequestParam String source) {
 
         TicketComment comment = new TicketComment();
 
@@ -157,7 +211,39 @@ public class WebController {
 
         commentRepository.save(comment);
 
-        return "redirect:/internal";
+
+        if (source.equals("index")) {
+            return "redirect:/";
+        }
+
+        Ticket ticket = ticketRepository
+                .findById(ticketId)
+                .orElseThrow();
+        Notification notification = new Notification();
+
+        notification.setTicketId(ticket.getId());
+
+        notification.setMessage(
+                "New Ticket #"
+                        + ticket.getId()
+                        + " - "
+                        + ticket.getTitle()
+                        + " submitted by "
+                        + ticket.getSubmittedBy()
+        );
+
+
+        notificationRepository.save(notification);
+        if (ticket.getTeam().equals("TS Support")) {
+            return "redirect:/ts";
+        }
+        else if (ticket.getTeam().equals("Infra")) {
+            return "redirect:/infra";
+        }
+
+        else {
+            return "redirect:/internal";
+        }
     }
 
     @GetMapping("/login")
@@ -168,6 +254,7 @@ public class WebController {
     @GetMapping("/ts")
     public String tsPortal(
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long ticketId,
             Model model) {
 
         List<Ticket> tickets;
@@ -194,7 +281,15 @@ public class WebController {
         }
 
         model.addAttribute("tickets", tickets);
+        model.addAttribute(
+                "notifications",
+                notificationRepository.findAll()
+        );
 
+        model.addAttribute(
+                "unreadCount",
+                notificationRepository.countByIsReadFalse()
+        );
         Map<Long, List<TicketComment>> commentsByTicket = new HashMap<>();
 
         for (Ticket ticket : tickets) {
@@ -217,7 +312,11 @@ public class WebController {
         model.addAttribute("inProgressTickets", ticketRepository.countByTeamAndStatus("TS Support", "IN_PROGRESS"));
         model.addAttribute("resolvedTickets", ticketRepository.countByTeamAndStatus("TS Support", "RESOLVED"));
         model.addAttribute("urgentTickets", ticketRepository.countByTeamAndPriority("TS Support", "urgent"));
-
+        model.addAttribute(
+                "selectedTicketId",
+                ticketId
+        );
+        model.addAttribute("portalUrl", "/ts");
         return "team-portal";
     }
 
@@ -226,6 +325,7 @@ public class WebController {
     @GetMapping("/infra")
     public String infraPortal(
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long ticketId,
             Model model) {
 
         List<Ticket> tickets;
@@ -252,7 +352,15 @@ public class WebController {
         }
 
         model.addAttribute("tickets", tickets);
+        model.addAttribute(
+                "notifications",
+                notificationRepository.findAll()
+        );
 
+        model.addAttribute(
+                "unreadCount",
+                notificationRepository.countByIsReadFalse()
+        );
         Map<Long, List<TicketComment>> commentsByTicket = new HashMap<>();
 
         for (Ticket ticket : tickets) {
@@ -276,13 +384,18 @@ public class WebController {
         model.addAttribute("inProgressTickets", ticketRepository.countByTeamAndStatus("Infra", "IN_PROGRESS"));
         model.addAttribute("resolvedTickets", ticketRepository.countByTeamAndStatus("Infra", "RESOLVED"));
         model.addAttribute("urgentTickets", ticketRepository.countByTeamAndPriority("Infra", "urgent"));
-
+        model.addAttribute(
+                "selectedTicketId",
+                ticketId
+        );
+        model.addAttribute("portalUrl", "/infra");
         return "team-portal";
     }
 
     @GetMapping("/internal")
     public String internalPortal(
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long ticketId,
             Model model) {
 
         List<Ticket> tickets;
@@ -305,7 +418,15 @@ public class WebController {
         }
 
         model.addAttribute("tickets", tickets);
+        model.addAttribute(
+                "notifications",
+                notificationRepository.findAll()
+        );
 
+        model.addAttribute(
+                "unreadCount",
+                notificationRepository.countByIsReadFalse()
+        );
         Map<Long, List<TicketComment>> commentsByTicket = new HashMap<>();
 
         for (Ticket ticket : tickets) {
@@ -329,8 +450,11 @@ public class WebController {
         model.addAttribute("inProgressTickets", ticketRepository.countByTeamAndStatus("Internal Team", "IN_PROGRESS"));
         model.addAttribute("resolvedTickets", ticketRepository.countByTeamAndStatus("Internal Team", "RESOLVED"));
         model.addAttribute("urgentTickets", ticketRepository.countByTeamAndPriority("Internal Team", "urgent"));
-
-        return "team-portal";
+        model.addAttribute(
+                "selectedTicketId",
+                ticketId
+        );
+        model.addAttribute("portalUrl", "/internal");        return "team-portal";
     }
 
     @GetMapping("/ts/resolved")
@@ -414,5 +538,16 @@ public class WebController {
                 ticketRepository.findByStatus("RESOLVED"));
 
         return "resolved-tickets";
+    }
+
+    @GetMapping("/notifications")
+    public String notifications(Model model) {
+
+        model.addAttribute(
+                "notifications",
+                notificationRepository.findAll()
+        );
+
+        return "notifications";
     }
 }

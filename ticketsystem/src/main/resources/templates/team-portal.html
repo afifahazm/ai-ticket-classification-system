@@ -3,6 +3,8 @@
 <head>
     <title>Team Portal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <style>
         body {
@@ -143,12 +145,81 @@
             padding: 8px 12px;
             border-radius: 10px;
         }
+        .modal-content {
+            border-radius: 20px;
+            border: none;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+        }
+
+        .modal-backdrop.show {
+            opacity: 0.5 !important;
+        }
+
+        .dropdown {
+            position: relative;
+            z-index: 9999;
+        }
+
+        .dropdown-menu {
+            z-index: 9999 !important;
+        }
+
+        .navbar-custom {
+            position: relative;
+            z-index: 1;
+        }
     </style>
 </head>
 <body>
 
 <nav class="glass navbar-custom d-flex justify-content-between align-items-center">
     <span class="navbar-brand" th:text="${portalTitle}"></span>
+    <div class="d-flex align-items-center gap-3">
+
+        <div class="dropdown">
+
+            <a class="position-relative text-dark"
+               href="#"
+               data-bs-toggle="dropdown">
+
+                <i class="bi bi-bell-fill fs-4"></i>
+
+                <span th:if="${unreadCount > 0}"
+                      class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+
+            <span th:text="${unreadCount}"></span>
+
+        </span>
+
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end shadow"
+                style="width:350px; max-height:400px; overflow-y:auto;">
+
+                <li>
+                    <h6 class="dropdown-header">
+                        Notifications
+                    </h6>
+                </li>
+
+                <li th:each="notification : ${notifications}">
+
+                    <a class="dropdown-item"
+                       th:href="@{${portalUrl}(ticketId=${notification.ticketId})}">
+
+                        <div th:text="${notification.message}"></div>
+
+                        <small class="text-muted"
+                               th:text="${#temporals.format(notification.createdAt,'dd/MM HH:mm')}">
+                        </small>
+
+                    </a>
+
+                </li>
+
+            </ul>
+
+        </div>
     <a href="/logout" class="btn btn-custom">Logout</a>
 </nav>
 
@@ -296,11 +367,12 @@
          th:id="'ticketModal' + ${ticket.id}"
          tabindex="-1">
 
-        <div class="modal-dialog modal-dialog-centered">                    <div class="modal-content">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
 
             <div class="modal-header">
-                <h5 class="modal-title">
-                    Ticket Details
+                <h5 class="modal-title"
+                    th:text="${ticket.title}">
                 </h5>
 
                 <button type="button"
@@ -343,6 +415,7 @@
                 </p>
 
                 <div class="border rounded p-3 bg-light"
+                     style="white-space: pre-line;"
                      th:text="${ticket.description}">
                 </div>
 
@@ -351,46 +424,81 @@
                 <h6>Conversation</h6>
 
                 <div class="border rounded p-3"
-                     style="max-height:300px; overflow-y:auto;">
+                     style="
+        max-height:300px;
+        overflow-y:auto;
+        background:#f8fafc;
+     ">
 
                     <div th:each="comment : ${commentsByTicket[ticket.id]}">
 
+                        <!-- Requester Message -->
+
                         <div th:if="${comment.sender.equals(ticket.submittedBy)}"
-                             class="d-flex justify-content-start mb-2">
+                             class="d-flex justify-content-start mb-3">
 
-                            <div class="p-2 rounded"
-                                 style="background:#dbeafe; max-width:70%;">
+                            <div class="p-3 shadow-sm"
+                                 style="
+                background:#dbeafe;
+                max-width:75%;
+                border-radius:18px;
+             ">
 
-                                <strong th:text="${comment.sender}"></strong>
 
-                                <div th:text="${comment.message}"></div>
+                                <div class="fw-bold mb-1"
+                                     th:text="${comment.sender}">
+                                </div>
 
-                                <small th:text="${#temporals.format(comment.createdAt,'dd/MM/yyyy HH:mm')}"></small>
+                                <div class="mb-1"
+                                     th:text="${comment.message}">
+                                </div>
+
+                                <small class="text-muted"
+                                       th:text="${#temporals.format(comment.createdAt,'dd/MM/yyyy HH:mm')}">
+                                </small>
 
                             </div>
+
                         </div>
 
+                        <!-- Team Message -->
+
                         <div th:unless="${comment.sender.equals(ticket.submittedBy)}"
-                             class="d-flex justify-content-end mb-2">
+                             class="d-flex justify-content-end mb-3">
 
-                            <div class="p-2 rounded"
-                                 style="background:#d1fae5; max-width:70%;">
+                            <div class="p-3 shadow-sm"
+                                 style="
+                background:#d1fae5;
+                max-width:75%;
+                border-radius:18px;
+             ">
 
-                                <strong th:text="${comment.sender}"></strong>
+                                <div class="fw-bold mb-1"
+                                     th:text="${comment.sender}">
+                                </div>
 
-                                <div th:text="${comment.message}"></div>
+                                <div class="mb-1"
+                                     th:text="${comment.message}">
+                                </div>
 
-                                <small th:text="${#temporals.format(comment.createdAt,'dd/MM/yyyy HH:mm')}"></small>
+                                <small class="text-muted"
+                                       th:text="${#temporals.format(comment.createdAt,'dd/MM/yyyy HH:mm')}">
+                                </small>
 
                             </div>
+
                         </div>
 
                     </div>
-                </div>
+                    </div>
 
                 <form th:action="@{/comment/{id}(id=${ticket.id})}"
                       method="post"
                       class="mt-3">
+
+                    <input type="hidden"
+                           name="source"
+                           value="team">
 
                     <input type="hidden"
                            name="sender"
@@ -399,10 +507,15 @@
                     <textarea
                             class="form-control"
                             name="message"
-                            rows="3"
+                            rows="2"
                             placeholder="Type your reply..."
-                            required>
-    </textarea>
+                            style="
+                    background:white;
+                    border:1px solid #dee2e6;
+                    border-radius:12px;
+                    resize:none;
+                "
+                            required></textarea>
 
                     <button class="btn btn-primary mt-2">
                         Send Reply
@@ -417,5 +530,20 @@
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:if="${selectedTicketId != null}">
+    document.addEventListener('DOMContentLoaded', function() {
+
+        var modalElement =
+            document.getElementById(
+                'ticketModal[[${selectedTicketId}]]'
+            );
+
+        if(modalElement){
+            var modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        }
+
+    });
+</script>
 </body>
 </html>

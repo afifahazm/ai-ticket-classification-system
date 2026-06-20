@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Notifications</title>
+</head>
+<body>
+
+<h2>Notifications</h2>
+
+<div th:each="notification : ${notifications}">
+
+    <p th:text="${notification.message}"></p>
+
+</div>
+
+</body>
+</html>
